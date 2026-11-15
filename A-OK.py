@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 
 """
 * A-OK AC114-01B remote control (RF 433.92MHz)
@@ -8,6 +8,9 @@
 *
 * This is a Python implementation of the A-OK protocol, for
 * the Raspberry Pi. Plug your transmitter to BOARD PIN 16 (BCM/GPIO23).
+*
+* Requires Python 3 and the RPi.GPIO module (Raspberry Pi OS package
+* python3-rpi-lgpio or python3-rpi.gpio).
 *
 * HOW TO USE
 * ./A-OK.py [65-bit_binary_string]
@@ -41,9 +44,9 @@ AOK_COMMAND_BIT_ARRAY_SIZE = 65
 # ------------------------------------------------------------------
 def sendAOKCommand(command):
 
-    if len(str(command)) is not AOK_COMMAND_BIT_ARRAY_SIZE:
+    if len(str(command)) != AOK_COMMAND_BIT_ARRAY_SIZE:
         print("Your (invalid) command was", len(str(command)), "bits long.")
-        print
+        print()
         printUsage()
 
     # Prepare:
@@ -86,16 +89,27 @@ def doAOKTribitSend(command):
 
 
 # ------------------------------------------------------------------
+def preciseSleep(delay):
+    # time.sleep() is too inaccurate for pulses this short (on a
+    # Raspberry Pi it overshoots by 60-100 us or more), so we
+    # busy-wait on a monotonic clock instead:
+    end = time.perf_counter() + delay
+    while time.perf_counter() < end:
+        pass
+# ------------------------------------------------------------------
+
+
+# ------------------------------------------------------------------
 def transmitHigh(delay):
     GPIO.output(TRANSMIT_PIN, GPIO.HIGH)
-    time.sleep(delay)
+    preciseSleep(delay)
 # ------------------------------------------------------------------
 
 
 # ------------------------------------------------------------------
 def transmitLow(delay):
     GPIO.output(TRANSMIT_PIN, GPIO.LOW)
-    time.sleep(delay)
+    preciseSleep(delay)
 # ------------------------------------------------------------------
 
 
@@ -103,10 +117,10 @@ def transmitLow(delay):
 def printUsage():
     print("Usage:")
     print(os.path.basename(sys.argv[0]), "[command_string]")
-    print
+    print()
     print("Correct command length is", AOK_COMMAND_BIT_ARRAY_SIZE, "bits.")
-    print
-    exit()
+    print()
+    sys.exit()
 # ------------------------------------------------------------------
 
 
@@ -115,7 +129,7 @@ def exitProgram():
     # Disable output to transmitter and clean up:
     GPIO.output(TRANSMIT_PIN, GPIO.LOW)
     GPIO.cleanup()
-    exit()
+    sys.exit()
 # ------------------------------------------------------------------
 
 
